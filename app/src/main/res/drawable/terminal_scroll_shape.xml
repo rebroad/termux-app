@@ -11,7 +11,7 @@
         android:centerColor="#66ff5c33"
         android:endColor="#66FF3401"
         android:startColor="#66FF3401" />
-    
+
     <corners android:radius="8dp" />
 
     <padding
