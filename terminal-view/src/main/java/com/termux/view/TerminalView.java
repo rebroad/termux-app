@@ -488,7 +488,7 @@ public final class TerminalView extends View {
         boolean wasAtBottom = mTopRow == 0;
         boolean hasNewOutput = mEmulator.getScrollCounter() != 0;
 
-        if (isSelectingText() || mEmulator.isAutoScrollDisabled()) {
+        if (isSelectingText() || (mEmulator.isAutoScrollDisabled() && !wasAtBottom)) {
 
             // Do not scroll when selecting text.
             int rowShift = mEmulator.getScrollCounter();
