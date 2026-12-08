@@ -1,8 +1,10 @@
 package com.termux.view;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 
 import com.termux.terminal.TerminalBuffer;
@@ -29,8 +31,10 @@ public final class TerminalRenderer {
     final int mTextSize;
     final Typeface mTypeface;
     final Typeface mEmojiTypeface;
+    private final Bitmap mRingedPlanetBitmap;
     private final Paint mTextPaint = new Paint();
     private final Paint mEmojiTextPaint = new Paint();
+    private final RectF mRingedPlanetBounds = new RectF();
 
     /** The width of a single mono spaced character obtained by {@link Paint#measureText(String)} on a single 'X'. */
     final float mFontWidth;
@@ -44,13 +48,18 @@ public final class TerminalRenderer {
     private final float[] asciiMeasures = new float[127];
 
     public TerminalRenderer(int textSize, Typeface typeface) {
-        this(textSize, typeface, null);
+        this(textSize, typeface, null, null);
     }
 
     public TerminalRenderer(int textSize, Typeface typeface, Typeface emojiTypeface) {
+        this(textSize, typeface, emojiTypeface, null);
+    }
+
+    public TerminalRenderer(int textSize, Typeface typeface, Typeface emojiTypeface, Bitmap ringedPlanetBitmap) {
         mTextSize = textSize;
         mTypeface = typeface;
         mEmojiTypeface = emojiTypeface;
+        mRingedPlanetBitmap = ringedPlanetBitmap;
 
         mTextPaint.setTypeface(typeface);
         mTextPaint.setAntiAlias(true);
@@ -313,6 +322,9 @@ public final class TerminalRenderer {
                     float lineY = y - mFontLineSpacing / (strikeThrough ? 2f : 8f);
                     canvas.drawRect(left, lineY, right, lineY + Math.max(1, mTextSize / 14f), mTextPaint);
                 }
+            } else if (codePoint == 0x1FA90 && mRingedPlanetBitmap != null) {
+                mRingedPlanetBounds.set(left, y - mFontLineSpacing, right, y);
+                canvas.drawBitmap(mRingedPlanetBitmap, null, mRingedPlanetBounds, mTextPaint);
             } else {
                 // The text alignment is the default Paint.Align.LEFT.
                 canvas.drawTextRun(text, startCharIndex, runWidthChars, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent, false, mTextPaint);

@@ -7,6 +7,8 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -45,6 +47,9 @@ import com.termux.terminal.KeyHandler;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalSession;
 import com.termux.view.textselection.TextSelectionCursorController;
+
+import java.io.IOException;
+import java.io.InputStream;
 
 /** View displaying and interacting with a {@link TerminalSession}. */
 public final class TerminalView extends View {
@@ -141,6 +146,7 @@ public final class TerminalView extends View {
 
     private final boolean mAccessibilityEnabled;
     private Typeface mEmojiTypeface;
+    private Bitmap mRingedPlanetBitmap;
 
     /** The {@link KeyEvent} is generated from a virtual keyboard, like manually with the {@link KeyEvent#KeyEvent(int, int)} constructor. */
     public final static int KEY_EVENT_SOURCE_VIRTUAL_KEYBOARD = KeyCharacterMap.VIRTUAL_KEYBOARD; // -1
@@ -609,12 +615,12 @@ public final class TerminalView extends View {
      */
     public void setTextSize(int textSize) {
         mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface,
-            getEmojiTypeface());
+            getEmojiTypeface(), getRingedPlanetBitmap());
         updateSize();
     }
 
     public void setTypeface(Typeface newTypeface) {
-        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface, getEmojiTypeface());
+        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface, getEmojiTypeface(), getRingedPlanetBitmap());
         updateSize();
         invalidate();
     }
@@ -633,6 +639,17 @@ public final class TerminalView extends View {
             }
         }
         return mEmojiTypeface;
+    }
+
+    private Bitmap getRingedPlanetBitmap() {
+        if (mRingedPlanetBitmap == null) {
+            try (InputStream input = getContext().getAssets().open("TermuxRingedPlanet.png")) {
+                mRingedPlanetBitmap = BitmapFactory.decodeStream(input);
+            } catch (IOException exception) {
+                Log.w(LOG_TAG, "Could not load bundled ringed planet glyph", exception);
+            }
+        }
+        return mRingedPlanetBitmap;
     }
 
     @Override
