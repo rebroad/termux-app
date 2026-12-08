@@ -68,6 +68,23 @@ public class TerminalRowTest extends TestCase {
 		assertEquals('x', row.mText[row.findStartOfColumn(2)]);
 	}
 
+	public void testSpiderWebEmojiUsesTwoColumns() {
+		row.setChar(0, 0x1F578, 0); // SPIDER WEB.
+		row.setChar(1, 0xFE0F, 0); // VARIATION SELECTOR-16.
+		row.setChar(2, 'x', 0);
+
+		assertEquals(2, WcWidth.width(0x1F578));
+		assertEquals('x', row.mText[row.findStartOfColumn(2)]);
+	}
+
+	public void testRingedPlanetEmojiUsesTwoColumns() {
+		row.setChar(0, 0x1FA90, 0); // RINGED PLANET.
+		row.setChar(2, 'x', 0);
+
+		assertEquals(2, WcWidth.width(0x1FA90));
+		assertEquals('x', row.mText[row.findStartOfColumn(2)]);
+	}
+
 	public void testStaticConstants() {
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));

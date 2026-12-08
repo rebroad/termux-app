@@ -28,7 +28,9 @@ public final class TerminalRenderer {
 
     final int mTextSize;
     final Typeface mTypeface;
+    final Typeface mEmojiTypeface;
     private final Paint mTextPaint = new Paint();
+    private final Paint mEmojiTextPaint = new Paint();
 
     /** The width of a single mono spaced character obtained by {@link Paint#measureText(String)} on a single 'X'. */
     final float mFontWidth;
@@ -42,12 +44,21 @@ public final class TerminalRenderer {
     private final float[] asciiMeasures = new float[127];
 
     public TerminalRenderer(int textSize, Typeface typeface) {
+        this(textSize, typeface, null);
+    }
+
+    public TerminalRenderer(int textSize, Typeface typeface, Typeface emojiTypeface) {
         mTextSize = textSize;
         mTypeface = typeface;
+        mEmojiTypeface = emojiTypeface;
 
         mTextPaint.setTypeface(typeface);
         mTextPaint.setAntiAlias(true);
         mTextPaint.setTextSize(textSize);
+
+        mEmojiTextPaint.setTypeface(emojiTypeface == null ? typeface : emojiTypeface);
+        mEmojiTextPaint.setAntiAlias(true);
+        mEmojiTextPaint.setTextSize(textSize);
 
         mFontLineSpacing = (int) Math.ceil(mTextPaint.getFontSpacing());
         mFontAscent = (int) Math.ceil(mTextPaint.ascent());
@@ -99,6 +110,7 @@ public final class TerminalRenderer {
             int lastRunStartIndex = 0;
             boolean lastRunFontWidthMismatch = false;
             boolean lastRunIsBlockSextant = false;
+            boolean lastRunUsesEmojiTypeface = false;
             int currentCharIndex = 0;
             float measuredWidthForRun = 0.f;
 
@@ -108,12 +120,15 @@ public final class TerminalRenderer {
                 final int charsForCodePoint = charIsHighsurrogate ? 2 : 1;
                 final int codePoint = charIsHighsurrogate ? Character.toCodePoint(charAtIndex, line[currentCharIndex + 1]) : charAtIndex;
                 final int codePointWcWidth = WcWidth.width(codePoint);
+                final boolean usesEmojiTypeface = isEmojiTypefaceCodePoint(codePoint);
                 final boolean insideCursor = (cursorX == column || (codePointWcWidth == 2 && cursorX == column + 1));
                 final boolean insideSelection = column >= selx1 && column <= selx2;
                 final long style = lineObject.getStyle(column);
 
                 final float regionalIndicatorPairHalfWidth = getRegionalIndicatorPairHalfWidth(
                     lineObject, line, charsUsedInLine, currentCharIndex, column, columns, codePoint, style);
+                final float emojiVariationSelectorWidth = getEmojiVariationSelectorWidth(
+                    line, charsUsedInLine, currentCharIndex, charsForCodePoint, codePoint);
 
                 // Check if the measured text width for this code point is not the same as that expected by wcwidth().
                 // This could happen for some fonts which are not truly monospace, or for more exotic characters such as
@@ -121,13 +136,18 @@ public final class TerminalRenderer {
                 // If this is detected, we draw this code point scaled to match what wcwidth() expects.
                 final float measuredCodePointWidth = !Float.isNaN(regionalIndicatorPairHalfWidth)
                     ? regionalIndicatorPairHalfWidth
+                    : !Float.isNaN(emojiVariationSelectorWidth) ? emojiVariationSelectorWidth
+                    : usesEmojiTypeface ? mEmojiTextPaint.measureText(line, currentCharIndex, charsForCodePoint)
                     : (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
                         currentCharIndex, charsForCodePoint);
                 final boolean fontWidthMismatch = Float.isNaN(regionalIndicatorPairHalfWidth) &&
+                    Float.isNaN(emojiVariationSelectorWidth) && !usesEmojiTypeface &&
                     Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
                 final boolean isBlockSextant = isBlockSextant(codePoint);
 
-                if (style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection || fontWidthMismatch || lastRunFontWidthMismatch || isBlockSextant || lastRunIsBlockSextant) {
+                if (style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection ||
+                    usesEmojiTypeface != lastRunUsesEmojiTypeface || fontWidthMismatch || lastRunFontWidthMismatch ||
+                    isBlockSextant || lastRunIsBlockSextant) {
                     if (column == 0) {
                         // Skip first column as there is nothing to draw, just record the current style.
                     } else {
@@ -140,7 +160,8 @@ public final class TerminalRenderer {
                         }
                         drawTextRun(canvas, line, palette, heightOffset, lastRunStartColumn, columnWidthSinceLastRun,
                             lastRunStartIndex, charsSinceLastRun, measuredWidthForRun,
-                            cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
+                            cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection,
+                            lastRunUsesEmojiTypeface);
                     }
                     measuredWidthForRun = 0.f;
                     lastRunStyle = style;
@@ -150,6 +171,7 @@ public final class TerminalRenderer {
                     lastRunStartIndex = currentCharIndex;
                     lastRunFontWidthMismatch = fontWidthMismatch;
                     lastRunIsBlockSextant = isBlockSextant;
+                    lastRunUsesEmojiTypeface = usesEmojiTypeface;
                 }
                 measuredWidthForRun += measuredCodePointWidth;
                 column += codePointWcWidth;
@@ -169,7 +191,8 @@ public final class TerminalRenderer {
                 invertCursorTextColor = true;
             }
             drawTextRun(canvas, line, palette, heightOffset, lastRunStartColumn, columnWidthSinceLastRun, lastRunStartIndex, charsSinceLastRun,
-                measuredWidthForRun, cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
+                measuredWidthForRun, cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection,
+                lastRunUsesEmojiTypeface);
         }
     }
 
@@ -194,9 +217,20 @@ public final class TerminalRenderer {
         return pairStart < 0 ? Float.NaN : mTextPaint.measureText(line, pairStart, 4) / 2f;
     }
 
+    private float getEmojiVariationSelectorWidth(char[] line, int charsUsedInLine, int charIndex,
+                                                  int charsForCodePoint, int codePoint) {
+        if (codePoint != 0x1F578 || charIndex + charsForCodePoint >= charsUsedInLine ||
+            line[charIndex + charsForCodePoint] != 0xFE0F) return Float.NaN;
+        return mEmojiTextPaint.measureText(line, charIndex, charsForCodePoint + 1);
+    }
+
+    private static boolean isEmojiTypefaceCodePoint(int codePoint) {
+        return codePoint == 0x1F578 || codePoint == 0x1FA90;
+    }
+
     private void drawTextRun(Canvas canvas, char[] text, int[] palette, float y, int startColumn, int runWidthColumns,
                              int startCharIndex, int runWidthChars, float mes, int cursor, int cursorStyle,
-                             long textStyle, boolean reverseVideo) {
+                             long textStyle, boolean reverseVideo, boolean useEmojiTypeface) {
         int foreColor = TextStyle.decodeForeColor(textStyle);
         final int effect = TextStyle.decodeEffect(textStyle);
         int backColor = TextStyle.decodeBackColor(textStyle);
@@ -271,6 +305,7 @@ public final class TerminalRenderer {
             mTextPaint.setTextSkewX(italic ? -0.35f : 0.f);
             mTextPaint.setStrikeThruText(strikeThrough);
             mTextPaint.setColor(foreColor);
+            mTextPaint.setTypeface(useEmojiTypeface && mEmojiTypeface != null ? mEmojiTypeface : mTypeface);
 
             if (isBlockSextant(codePoint)) {
                 drawBlockSextant(canvas, left, y - mFontLineSpacing, right - left, foreColor, codePoint);
@@ -283,6 +318,8 @@ public final class TerminalRenderer {
                 canvas.drawTextRun(text, startCharIndex, runWidthChars, startCharIndex, runWidthChars, left, y - mFontLineSpacingAndAscent, false, mTextPaint);
             }
         }
+
+        mTextPaint.setTypeface(mTypeface);
 
         if (savedMatrix) canvas.restore();
     }

@@ -84,4 +84,10 @@ public class WcWidthTest extends TestCase {
 		assertWidthIs(1, 0x1F1FF); // REGIONAL INDICATOR SYMBOL LETTER Z.
 	}
 
+	public void testEmojiPresentationWidths() {
+		assertWidthIs(2, 0x1F578); // SPIDER WEB, rendered with emoji presentation in the terminal.
+		assertWidthIs(0, 0xFE0F); // VARIATION SELECTOR-16.
+		assertWidthIs(2, 0x1FA90); // RINGED PLANET.
+	}
+
 }

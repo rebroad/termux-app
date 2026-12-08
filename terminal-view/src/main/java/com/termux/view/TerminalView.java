@@ -139,6 +139,7 @@ public final class TerminalView extends View {
     private String[] mAutoFillHints = new String[0];
 
     private final boolean mAccessibilityEnabled;
+    private Typeface mEmojiTypeface;
 
     /** The {@link KeyEvent} is generated from a virtual keyboard, like manually with the {@link KeyEvent#KeyEvent(int, int)} constructor. */
     public final static int KEY_EVENT_SOURCE_VIRTUAL_KEYBOARD = KeyCharacterMap.VIRTUAL_KEYBOARD; // -1
@@ -606,14 +607,26 @@ public final class TerminalView extends View {
      * @param textSize the new font size, in density-independent pixels.
      */
     public void setTextSize(int textSize) {
-        mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface);
+        mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface,
+            getEmojiTypeface());
         updateSize();
     }
 
     public void setTypeface(Typeface newTypeface) {
-        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface);
+        mRenderer = new TerminalRenderer(mRenderer.mTextSize, newTypeface, getEmojiTypeface());
         updateSize();
         invalidate();
+    }
+
+    private Typeface getEmojiTypeface() {
+        if (mEmojiTypeface == null) {
+            try {
+                mEmojiTypeface = Typeface.createFromAsset(getContext().getAssets(), "NotoColorEmoji.ttf");
+            } catch (RuntimeException ignored) {
+                // Keep using the platform's emoji fallback if the bundled font cannot be loaded.
+            }
+        }
+        return mEmojiTypeface;
     }
 
     @Override
