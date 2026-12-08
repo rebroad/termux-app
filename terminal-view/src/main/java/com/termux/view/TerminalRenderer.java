@@ -112,13 +112,19 @@ public final class TerminalRenderer {
                 final boolean insideSelection = column >= selx1 && column <= selx2;
                 final long style = lineObject.getStyle(column);
 
+                final float regionalIndicatorPairHalfWidth = getRegionalIndicatorPairHalfWidth(
+                    lineObject, line, charsUsedInLine, currentCharIndex, column, columns, codePoint, style);
+
                 // Check if the measured text width for this code point is not the same as that expected by wcwidth().
                 // This could happen for some fonts which are not truly monospace, or for more exotic characters such as
                 // smileys which android font renders as wide.
                 // If this is detected, we draw this code point scaled to match what wcwidth() expects.
-                final float measuredCodePointWidth = (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
-                    currentCharIndex, charsForCodePoint);
-                final boolean fontWidthMismatch = Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
+                final float measuredCodePointWidth = !Float.isNaN(regionalIndicatorPairHalfWidth)
+                    ? regionalIndicatorPairHalfWidth
+                    : (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
+                        currentCharIndex, charsForCodePoint);
+                final boolean fontWidthMismatch = Float.isNaN(regionalIndicatorPairHalfWidth) &&
+                    Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
                 final boolean isBlockSextant = isBlockSextant(codePoint);
 
                 if (style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection || fontWidthMismatch || lastRunFontWidthMismatch || isBlockSextant || lastRunIsBlockSextant) {
@@ -165,6 +171,27 @@ public final class TerminalRenderer {
             drawTextRun(canvas, line, palette, heightOffset, lastRunStartColumn, columnWidthSinceLastRun, lastRunStartIndex, charsSinceLastRun,
                 measuredWidthForRun, cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
         }
+    }
+
+    /** Return half the shaped width of an adjacent, same-style regional-indicator pair. */
+    private float getRegionalIndicatorPairHalfWidth(TerminalRow lineObject, char[] line, int charsUsedInLine,
+                                                     int charIndex, int column, int columns, int codePoint, long style) {
+        if (codePoint < 0x1F1E6 || codePoint > 0x1F1FF) return Float.NaN;
+
+        int pairStart = -1;
+        if (charIndex + 3 < charsUsedInLine) {
+            int next = Character.toCodePoint(line[charIndex + 2], line[charIndex + 3]);
+            if (next >= 0x1F1E6 && next <= 0x1F1FF && column + 1 < columns &&
+                lineObject.getStyle(column + 1) == style) {
+                pairStart = charIndex;
+            }
+        }
+        if (pairStart < 0 && charIndex >= 2 && column > 0) {
+            int previous = Character.toCodePoint(line[charIndex - 2], line[charIndex - 1]);
+            if (previous >= 0x1F1E6 && previous <= 0x1F1FF && lineObject.getStyle(column - 1) == style)
+                pairStart = charIndex - 2;
+        }
+        return pairStart < 0 ? Float.NaN : mTextPaint.measureText(line, pairStart, 4) / 2f;
     }
 
     private void drawTextRun(Canvas canvas, char[] text, int[] palette, float y, int startColumn, int runWidthColumns,

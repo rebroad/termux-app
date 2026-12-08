@@ -78,4 +78,10 @@ public class WcWidthTest extends TestCase {
 		assertWidthIs(2, 0x1F643); // UPSIDE-DOWN FACE (Unicode 8).
 	}
 
+	public void testRegionalIndicators() {
+		assertWidthIs(1, 0x1F1E6); // REGIONAL INDICATOR SYMBOL LETTER A.
+		assertWidthIs(1, 0x1F1F4); // REGIONAL INDICATOR SYMBOL LETTER O.
+		assertWidthIs(1, 0x1F1FF); // REGIONAL INDICATOR SYMBOL LETTER Z.
+	}
+
 }

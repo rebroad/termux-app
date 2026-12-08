@@ -512,6 +512,10 @@ public final class WcWidth {
 
     /** Return the terminal display width of a code point: 0, 1 || 2. */
     public static int width(int ucs) {
+        // A regional-indicator pair forms one flag emoji occupying two terminal columns.
+        // Keep each indicator one column so adjacent indicators are shaped together by the renderer.
+        if (0x1F1E6 <= ucs && ucs <= 0x1F1FF) return 1;
+
         if (ucs == 0 ||
             ucs == 0x034F ||
             (0x200B <= ucs && ucs <= 0x200F) ||

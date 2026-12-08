@@ -59,6 +59,15 @@ public class TerminalRowTest extends TestCase {
 		assertLineStartsWith(' ', DIARESIS_CODEPOINT, DIARESIS_CODEPOINT, ' ');
 	}
 
+	public void testRegionalIndicatorFlagUsesTwoColumns() {
+		row.setChar(0, 0x1F1F5, 0); // REGIONAL INDICATOR SYMBOL LETTER P.
+		row.setChar(1, 0x1F1F4, 0); // REGIONAL INDICATOR SYMBOL LETTER O.
+		row.setChar(2, 'x', 0);
+
+		assertEquals(2, WcWidth.width(0x1F1F5) + WcWidth.width(0x1F1F4));
+		assertEquals('x', row.mText[row.findStartOfColumn(2)]);
+	}
+
 	public void testStaticConstants() {
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1));
 		assertEquals(1, Character.charCount(ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2));
