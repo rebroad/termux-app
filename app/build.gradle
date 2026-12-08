@@ -62,8 +62,8 @@ android {
         applicationId "com.termux"
         minSdk buildMinSdk
         targetSdk buildTargetSdk
-        versionCode 1032
-        versionName "0.119.0-beta.3-rebroad.8"
+        versionCode 1033
+        versionName "0.119.0-beta.3-rebroad.9"
 
         manifestPlaceholders.TERMUX_GIT_COMMIT = gitCommit
 

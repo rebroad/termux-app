@@ -19,6 +19,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.ActionMode;
 import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
@@ -622,8 +623,13 @@ public final class TerminalView extends View {
         if (mEmojiTypeface == null) {
             try {
                 mEmojiTypeface = Typeface.createFromAsset(getContext().getAssets(), "NotoColorEmoji.ttf");
-            } catch (RuntimeException ignored) {
+                Paint emojiPaint = new Paint();
+                emojiPaint.setTypeface(mEmojiTypeface);
+                Log.d(LOG_TAG, "Bundled emoji fallback coverage: web=" +
+                    emojiPaint.hasGlyph("\uD83D\uDD78\uFE0F") + ", planet=" + emojiPaint.hasGlyph("\uD83E\uDE90"));
+            } catch (RuntimeException exception) {
                 // Keep using the platform's emoji fallback if the bundled font cannot be loaded.
+                Log.w(LOG_TAG, "Could not load bundled emoji fallback font", exception);
             }
         }
         return mEmojiTypeface;
