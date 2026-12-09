@@ -516,6 +516,11 @@ public final class WcWidth {
         // Keep each indicator one column so adjacent indicators are shaped together by the renderer.
         if (0x1F1E6 <= ucs && ucs <= 0x1F1FF) return 1;
 
+        // SPIDER WEB is emitted as the emoji-presentation sequence U+1F578 U+FE0F by
+        // clients such as zerotier-cli. Reserve two cells so the emoji glyph is not scaled
+        // into one cell and the cursor remains aligned with the rendered sequence.
+        if (ucs == 0x1F578) return 2;
+
         if (ucs == 0 ||
             ucs == 0x034F ||
             (0x200B <= ucs && ucs <= 0x200F) ||
