@@ -527,10 +527,12 @@ public final class TerminalEmulator {
                         // "It is not possible to use a C1 control obtained from decoding the
                         // UTF-8 text" - http://invisible-island.net/xterm/ctlseqs/ctlseqs.html
                     } else {
-                        switch (Character.getType(codePoint)) {
-                            case Character.UNASSIGNED:
-                            case Character.SURROGATE:
-                                codePoint = UNICODE_REPLACEMENT_CHAR;
+                        if (codePoint > Character.MAX_CODE_POINT ||
+                            (codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE)) {
+                            // UTF-8 can encode any Unicode scalar value, including code points unknown to
+                            // this Android release's older Unicode database. Preserve those so newer bundled
+                            // fonts and renderer assets can display them.
+                            codePoint = UNICODE_REPLACEMENT_CHAR;
                         }
                         processCodePoint(codePoint);
                     }

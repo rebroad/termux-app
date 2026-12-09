@@ -1,7 +1,5 @@
 package com.termux.terminal;
 
-import java.io.UnsupportedEncodingException;
-
 public class UnicodeInputTest extends TerminalTestCase {
 
 	public void testIllFormedUtf8SuccessorByteNotConsumed() throws Exception {
@@ -55,14 +53,22 @@ public class UnicodeInputTest extends TerminalTestCase {
 		// assertLinesAre("\uFFFD\uFFFDa  ", "     ");
 	}
 
-	public void testUnassignedCodePoint() throws UnsupportedEncodingException {
+	public void testUnassignedCodePointIsPreserved() {
 		withTerminalSized(3, 3);
 		// UTF-8 for U+C2541, an unassigned code point:
 		byte[] b = new byte[]{(byte) 0xf3, (byte) 0x82, (byte) 0x95, (byte) 0x81};
 		mTerminal.append(b, b.length);
-		enterString("Y");
-		assertEquals(1, Character.charCount(TerminalEmulator.UNICODE_REPLACEMENT_CHAR));
-		assertLineStartsWith(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR, (int) 'Y', ' ');
+		mTerminal.append(new byte[]{'Y'}, 1);
+		assertEquals(2, Character.charCount(0xC2541));
+		assertLineStartsWith(0, 0xC2541, (int) 'Y', ' ');
+	}
+
+	public void testCodePointAboveUnicodeMaximumIsReplaced() {
+		withTerminalSized(3, 3);
+		// UTF-8 bytes for U+110000, above the Unicode maximum U+10FFFF.
+		byte[] b = new byte[]{(byte) 0xf4, (byte) 0x90, (byte) 0x80, (byte) 0x80};
+		mTerminal.append(b, b.length);
+		assertLineStartsWith(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR, ' ', ' ');
 	}
 
 	public void testStuff() {
