@@ -85,7 +85,7 @@ public class WcWidthTest extends TestCase {
 	}
 
 	public void testEmojiPresentationWidths() {
-		assertWidthIs(2, 0x1F578); // SPIDER WEB, rendered with emoji presentation in the terminal.
+		assertWidthIs(1, 0x1F578); // SPIDER WEB, matching the stats table's display width.
 		assertWidthIs(0, 0xFE0F); // VARIATION SELECTOR-16.
 		assertWidthIs(2, 0x1FA90); // RINGED PLANET.
 	}

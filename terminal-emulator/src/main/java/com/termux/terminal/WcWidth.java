@@ -462,7 +462,6 @@ public final class WcWidth {
         {0x1f4ff, 0x1f53d},  // Prayer Beads            ..Down-pointing Small Red
         {0x1f54b, 0x1f54e},  // Kaaba                   ..Menorah With Nine Branch
         {0x1f550, 0x1f567},  // Clock Face One Oclock   ..Clock Face Twelve-thirty
-        {0x1f578, 0x1f578},  // Spider Web              ..Spider Web
         {0x1f57a, 0x1f57a},  // Man Dancing             ..Man Dancing
         {0x1f595, 0x1f596},  // Reversed Hand With Middl..Raised Hand With Part Be
         {0x1f5a4, 0x1f5a4},  // Black Heart             ..Black Heart
