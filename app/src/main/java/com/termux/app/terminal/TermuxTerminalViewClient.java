@@ -247,6 +247,18 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             mTermuxTerminalSessionActivityClient.removeFinishedSession(currentSession);
             return true;
         } else if (!mActivity.getProperties().areHardwareKeyboardShortcutsDisabled() &&
+            e.isCtrlPressed() && !e.isAltPressed()) {
+            int unicodeChar = e.getUnicodeChar(0);
+            if (unicodeChar == '+' || e.getUnicodeChar(KeyEvent.META_SHIFT_ON) == '+' ||
+                keyCode == KeyEvent.KEYCODE_PLUS || keyCode == KeyEvent.KEYCODE_NUMPAD_ADD) {
+                changeFontSize(true);
+                return true;
+            } else if (unicodeChar == '-' || keyCode == KeyEvent.KEYCODE_MINUS ||
+                keyCode == KeyEvent.KEYCODE_NUMPAD_SUBTRACT) {
+                changeFontSize(false);
+                return true;
+            }
+        } else if (!mActivity.getProperties().areHardwareKeyboardShortcutsDisabled() &&
             e.isCtrlPressed() && e.isAltPressed()) {
             // Get the unmodified code point:
             int unicodeChar = e.getUnicodeChar(0);
